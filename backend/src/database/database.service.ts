@@ -6,10 +6,16 @@ export class DatabaseService implements OnModuleDestroy {
   private readonly pool: Pool;
 
   constructor() {
+    const connectionString =
+      process.env.DATABASE_URL ||
+      'postgresql://postgres:postgres@127.0.0.1:5432/school_mobility';
+    const isRemote =
+      !/localhost|127\.0\.0\.1/.test(connectionString) ||
+      process.env.DB_SSL === 'true';
+
     this.pool = new Pool({
-      connectionString:
-        process.env.DATABASE_URL ||
-        'postgresql://postgres:postgres@127.0.0.1:5432/school_mobility',
+      connectionString,
+      ssl: isRemote ? { rejectUnauthorized: false } : false,
       max: 20,
       idleTimeoutMillis: 30000,
     });

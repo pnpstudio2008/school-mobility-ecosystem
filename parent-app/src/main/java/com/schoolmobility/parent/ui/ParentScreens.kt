@@ -55,6 +55,8 @@ fun ParentLoginScreen(state: ParentUiState, vm: ParentViewModel) {
     var identifier by remember { mutableStateOf("parent1@schoolmobility.in") }
     var password by remember { mutableStateOf("Password@123") }
     var serverUrl by remember { mutableStateOf(state.baseUrl) }
+    var sbUrl by remember { mutableStateOf(state.supabaseUrl) }
+    var sbKey by remember { mutableStateOf(state.supabaseAnonKey) }
     var showServerField by remember { mutableStateOf(false) }
 
     Column(
@@ -81,6 +83,12 @@ fun ParentLoginScreen(state: ParentUiState, vm: ParentViewModel) {
                     style = MaterialTheme.typography.bodySmall,
                     color = ComposeColor(0xFFE0F2FE),
                 )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    if (state.isSupabaseMode) "● Backend: Supabase Cloud (HTTPS)" else "● Backend: Local Server (${state.baseUrl})",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = ComposeColor(0xFFBAE6FD),
+                )
             }
         }
 
@@ -106,19 +114,54 @@ fun ParentLoginScreen(state: ParentUiState, vm: ParentViewModel) {
         if (showServerField) {
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
+                value = sbUrl,
+                onValueChange = { sbUrl = it },
+                label = { Text("Supabase Project URL (https://<ref>.supabase.co)") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+            )
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = sbKey,
+                onValueChange = { sbKey = it },
+                label = { Text("Supabase Anon / Publishable Key") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = { vm.configureSupabase(sbUrl, sbKey) },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text("Use Supabase", style = MaterialTheme.typography.labelSmall)
+                }
+                OutlinedButton(
+                    onClick = { vm.updateBaseUrl(serverUrl) },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text("Use Local API", style = MaterialTheme.typography.labelSmall)
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
                 value = serverUrl,
                 onValueChange = {
                     serverUrl = it
                     vm.updateBaseUrl(it)
                 },
-                label = { Text("Backend URL (Emulator: http://10.0.2.2:3000/)") },
+                label = { Text("Local Backend URL (Emulator: http://10.0.2.2:3000/)") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
             )
         }
 
         TextButton(onClick = { showServerField = !showServerField }) {
-            Text(if (showServerField) "Hide Backend URL" else "Configure Backend URL (${state.baseUrl})")
+            Text(
+                if (showServerField) "Hide Backend Settings"
+                else if (state.isSupabaseMode) "Backend Settings (Supabase Cloud)"
+                else "Backend Settings (Local Server)",
+            )
         }
 
         state.error?.let { err ->

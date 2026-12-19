@@ -1,6 +1,26 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.library)
 }
+
+val localProps = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) {
+        file.inputStream().use { load(it) }
+    }
+}
+
+fun resolveConfig(key: String): String {
+    val fromGradle = (project.findProperty(key) as? String)?.trim()
+    if (!fromGradle.isNullOrEmpty()) return fromGradle
+    val fromLocal = localProps.getProperty(key)?.trim()
+    if (!fromLocal.isNullOrEmpty()) return fromLocal
+    return System.getenv(key)?.trim() ?: ""
+}
+
+val supabaseUrl = resolveConfig("SUPABASE_URL")
+val supabaseAnonKey = resolveConfig("SUPABASE_ANON_KEY")
 
 android {
     namespace = "com.schoolmobility.core"
@@ -11,6 +31,12 @@ android {
     defaultConfig {
         minSdk = 24
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "DEFAULT_SUPABASE_URL", "\"${supabaseUrl.replace("\"", "\\\"")}\"")
+        buildConfigField("String", "DEFAULT_SUPABASE_ANON_KEY", "\"${supabaseAnonKey.replace("\"", "\\\"")}\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     compileOptions {

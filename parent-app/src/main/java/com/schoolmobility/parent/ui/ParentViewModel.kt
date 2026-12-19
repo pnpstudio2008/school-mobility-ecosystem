@@ -11,16 +11,22 @@ import com.schoolmobility.core.model.*
 import com.schoolmobility.core.network.NetworkClient
 import com.schoolmobility.core.network.SessionManager
 import io.socket.client.Socket
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 data class ParentUiState(
     val isLoggedIn: Boolean = false,
     val baseUrl: String = SessionManager.DEFAULT_BASE_URL,
+    val supabaseUrl: String = "",
+    val supabaseAnonKey: String = "",
+    val isSupabaseMode: Boolean = false,
     val guardian: GuardianProfile? = null,
     val children: List<ParentChildItem> = emptyList(),
     val selectedChildId: String? = null,
@@ -36,11 +42,17 @@ class ParentViewModel(application: Application) : AndroidViewModel(application) 
     private val session = SessionManager(application)
     private var api = NetworkClient.createApi(session)
     private var socket: Socket? = null
+    private var pollingJob: Job? = null
+    private val seenNotificationIds = mutableSetOf<String>()
+    private var notificationsInitialized = false
 
     private val _state = MutableStateFlow(
         ParentUiState(
             isLoggedIn = session.token != null && session.getUser()?.role == "PARENT",
             baseUrl = session.baseUrl,
+            supabaseUrl = session.supabaseUrl,
+            supabaseAnonKey = session.supabaseAnonKey,
+            isSupabaseMode = session.isSupabaseMode,
         ),
     )
     val state: StateFlow<ParentUiState> = _state.asStateFlow()
@@ -48,15 +60,32 @@ class ParentViewModel(application: Application) : AndroidViewModel(application) 
     init {
         ensureNotificationChannel()
         if (_state.value.isLoggedIn) {
-            connectSocket()
+            startRealtime()
             refreshAll()
         }
     }
 
     fun updateBaseUrl(url: String) {
         session.baseUrl = url
+        session.forceLocalBackend = true
         api = NetworkClient.createApi(session)
-        _state.update { it.copy(baseUrl = session.baseUrl) }
+        _state.update {
+            it.copy(baseUrl = session.baseUrl, isSupabaseMode = session.isSupabaseMode)
+        }
+    }
+
+    fun configureSupabase(url: String, anonKey: String) {
+        session.supabaseUrl = url
+        session.supabaseAnonKey = anonKey
+        session.forceLocalBackend = false
+        api = NetworkClient.createApi(session)
+        _state.update {
+            it.copy(
+                supabaseUrl = session.supabaseUrl,
+                supabaseAnonKey = session.supabaseAnonKey,
+                isSupabaseMode = session.isSupabaseMode,
+            )
+        }
     }
 
     fun login(identifier: String, password: String) {
@@ -69,7 +98,14 @@ class ParentViewModel(application: Application) : AndroidViewModel(application) 
                 )
                 api = resolvedApi
                 if (!res.isSuccessful || res.body() == null) {
-                    _state.update { it.copy(loading = false, baseUrl = session.baseUrl, error = NetworkClient.extractErrorMessage(res)) }
+                    _state.update {
+                        it.copy(
+                            loading = false,
+                            baseUrl = session.baseUrl,
+                            isSupabaseMode = session.isSupabaseMode,
+                            error = NetworkClient.extractErrorMessage(res),
+                        )
+                    }
                     return@launch
                 }
                 val body = res.body()!!
@@ -80,8 +116,17 @@ class ParentViewModel(application: Application) : AndroidViewModel(application) 
                     return@launch
                 }
                 session.saveSession(body.accessToken, body.user)
-                _state.update { it.copy(isLoggedIn = true, baseUrl = session.baseUrl, loading = false) }
-                connectSocket()
+                seenNotificationIds.clear()
+                notificationsInitialized = false
+                _state.update {
+                    it.copy(
+                        isLoggedIn = true,
+                        baseUrl = session.baseUrl,
+                        isSupabaseMode = session.isSupabaseMode,
+                        loading = false,
+                    )
+                }
+                startRealtime()
                 refreshAll()
             } catch (e: Exception) {
                 _state.update { it.copy(loading = false, error = "Connection failed: ${e.message}") }
@@ -90,19 +135,39 @@ class ParentViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun logout() {
-        socket?.disconnect()
-        socket = null
+        stopRealtime()
         session.clear()
-        _state.value = ParentUiState(baseUrl = session.baseUrl)
+        seenNotificationIds.clear()
+        notificationsInitialized = false
+        _state.value = ParentUiState(
+            baseUrl = session.baseUrl,
+            supabaseUrl = session.supabaseUrl,
+            supabaseAnonKey = session.supabaseAnonKey,
+            isSupabaseMode = session.isSupabaseMode,
+        )
     }
 
-    fun refreshAll() {
+    fun refreshAll(silent: Boolean = false) {
         viewModelScope.launch {
-            _state.update { it.copy(loading = true, error = null) }
+            if (!silent) {
+                _state.update { it.copy(loading = true, error = null) }
+            }
             try {
                 val childrenRes = api.getParentChildren()
                 val historyRes = api.getParentHistory()
                 val notifRes = api.getNotifications()
+
+                val newNotifs = notifRes.body()
+                if (newNotifs != null) {
+                    if (notificationsInitialized) {
+                        newNotifs
+                            .filter { it.readAt == null && !seenNotificationIds.contains(it.id) }
+                            .forEach { postLocalNotification(it.title, it.message) }
+                    } else {
+                        notificationsInitialized = true
+                    }
+                    seenNotificationIds.addAll(newNotifs.map { it.id })
+                }
 
                 if (childrenRes.isSuccessful && childrenRes.body() != null) {
                     val data = childrenRes.body()!!
@@ -116,7 +181,8 @@ class ParentViewModel(application: Application) : AndroidViewModel(application) 
                             children = data.children,
                             selectedChildId = selectedId,
                             history = historyRes.body() ?: it.history,
-                            notifications = notifRes.body() ?: it.notifications,
+                            notifications = newNotifs ?: it.notifications,
+                            wsConnected = if (session.isSupabaseMode) true else it.wsConnected,
                             loading = false,
                         )
                     }
@@ -132,11 +198,13 @@ class ParentViewModel(application: Application) : AndroidViewModel(application) 
                     } else {
                         _state.update { it.copy(tracking = null) }
                     }
-                } else {
+                } else if (!silent) {
                     _state.update { it.copy(loading = false, error = NetworkClient.extractErrorMessage(childrenRes)) }
                 }
             } catch (e: Exception) {
-                _state.update { it.copy(loading = false, error = e.message ?: "Refresh failed") }
+                if (!silent) {
+                    _state.update { it.copy(loading = false, error = e.message ?: "Refresh failed") }
+                }
             }
         }
     }
@@ -169,13 +237,46 @@ class ParentViewModel(application: Application) : AndroidViewModel(application) 
 
     fun markNotificationRead(id: String) {
         viewModelScope.launch {
-            runCatching { api.markNotificationRead(id) }
-            refreshAll()
+            try {
+                api.markNotificationRead(id)
+            } catch (_: Exception) {
+            }
+            refreshAll(silent = true)
         }
     }
 
-    private fun connectSocket() {
+    private fun startRealtime() {
+        stopRealtime()
+        if (session.isSupabaseMode) {
+            // Direct Supabase HTTPS mode: live polling for active trips & notifications
+            pollingJob = viewModelScope.launch {
+                var tick = 0
+                while (isActive && _state.value.isLoggedIn) {
+                    delay(4000L)
+                    tick++
+                    val tracking = _state.value.tracking
+                    val selectedChildId = _state.value.selectedChildId
+                    if (tracking != null && tracking.trackingActive) {
+                        loadTracking(tracking.tripId, selectedChildId)
+                    }
+                    if (tick % 2 == 0) {
+                        refreshAll(silent = true)
+                    }
+                }
+            }
+            return
+        }
+        connectSocket()
+    }
+
+    private fun stopRealtime() {
+        pollingJob?.cancel()
+        pollingJob = null
         socket?.disconnect()
+        socket = null
+    }
+
+    private fun connectSocket() {
         val s = NetworkClient.createSocket(session) ?: return
         s.on(Socket.EVENT_CONNECT) {
             _state.update { it.copy(wsConnected = true) }
@@ -207,10 +308,10 @@ class ParentViewModel(application: Application) : AndroidViewModel(application) 
             }
         }
         s.on("tracking:status") {
-            refreshAll()
+            refreshAll(silent = true)
         }
         s.on("trip:event") {
-            refreshAll()
+            refreshAll(silent = true)
         }
         s.on("notification:new") { args ->
             val obj = args.firstOrNull() as? JSONObject
@@ -220,7 +321,7 @@ class ParentViewModel(application: Application) : AndroidViewModel(application) 
                     obj.optString("message", ""),
                 )
             }
-            refreshAll()
+            refreshAll(silent = true)
         }
         s.connect()
         socket = s
@@ -253,6 +354,6 @@ class ParentViewModel(application: Application) : AndroidViewModel(application) 
 
     override fun onCleared() {
         super.onCleared()
-        socket?.disconnect()
+        stopRealtime()
     }
 }

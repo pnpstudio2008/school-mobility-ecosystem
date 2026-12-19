@@ -14,6 +14,41 @@ import java.util.concurrent.TimeUnit
 
 object NetworkClient {
     fun createApi(session: SessionManager): ApiService {
+        if (session.isSupabaseMode) {
+            return createSupabaseApi(session)
+        }
+        return createLocalApi(session)
+    }
+
+    fun createSupabaseApi(session: SessionManager): ApiService {
+        val logging = HttpLoggingInterceptor().apply {
+            level = HttpLoggingInterceptor.Level.BASIC
+        }
+        val anonKey = session.supabaseAnonKey
+        val client = OkHttpClient.Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(25, TimeUnit.SECONDS)
+            .addInterceptor { chain ->
+                val reqBuilder = chain.request().newBuilder()
+                    .addHeader("apikey", anonKey)
+                    .addHeader("Authorization", "Bearer $anonKey")
+                    .addHeader("Content-Type", "application/json")
+                chain.proceed(reqBuilder.build())
+            }
+            .addInterceptor(logging)
+            .build()
+
+        val rpc = Retrofit.Builder()
+            .baseUrl(session.supabaseUrl)
+            .client(client)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(SupabaseRpcService::class.java)
+
+        return SupabaseApiAdapter(session, rpc)
+    }
+
+    private fun createLocalApi(session: SessionManager): ApiService {
         val logging = HttpLoggingInterceptor().apply {
             level = HttpLoggingInterceptor.Level.BASIC
         }
@@ -42,6 +77,12 @@ object NetworkClient {
         session: SessionManager,
         request: LoginRequest,
     ): Pair<ApiService, Response<LoginResponse>> {
+        if (session.isSupabaseMode) {
+            val sbApi = createSupabaseApi(session)
+            val res = sbApi.login(request)
+            return sbApi to res
+        }
+
         val candidates = linkedSetOf(
             session.baseUrl,
             "http://127.0.0.1:3000/",
@@ -50,7 +91,7 @@ object NetworkClient {
         var lastException: Exception? = null
         for (url in candidates) {
             session.baseUrl = url
-            val candidateApi = createApi(session)
+            val candidateApi = createLocalApi(session)
             try {
                 val res = candidateApi.login(request)
                 return candidateApi to res
@@ -62,6 +103,7 @@ object NetworkClient {
     }
 
     fun createSocket(session: SessionManager): Socket? {
+        if (session.isSupabaseMode) return null
         val token = session.token ?: return null
         val url = session.baseUrl.removeSuffix("/")
         val opts = IO.Options().apply {

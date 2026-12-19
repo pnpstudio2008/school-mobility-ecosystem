@@ -31,6 +31,9 @@ import java.time.Instant
 data class DriverUiState(
     val isLoggedIn: Boolean = false,
     val baseUrl: String = SessionManager.DEFAULT_BASE_URL,
+    val supabaseUrl: String = "",
+    val supabaseAnonKey: String = "",
+    val isSupabaseMode: Boolean = false,
     val user: UserProfile? = null,
     val dashboard: DriverDashboardResponse? = null,
     val activeTripData: TripHydrationResponse? = null,
@@ -62,6 +65,9 @@ class DriverViewModel(application: Application) : AndroidViewModel(application) 
         DriverUiState(
             isLoggedIn = session.token != null && session.getUser()?.role == "DRIVER",
             baseUrl = session.baseUrl,
+            supabaseUrl = session.supabaseUrl,
+            supabaseAnonKey = session.supabaseAnonKey,
+            isSupabaseMode = session.isSupabaseMode,
             user = session.getUser(),
             offlineQueueCount = offlineQueue.count(),
         ),
@@ -80,8 +86,25 @@ class DriverViewModel(application: Application) : AndroidViewModel(application) 
 
     fun updateBaseUrl(url: String) {
         session.baseUrl = url
+        session.forceLocalBackend = true
         api = NetworkClient.createApi(session)
-        _state.update { it.copy(baseUrl = session.baseUrl) }
+        _state.update {
+            it.copy(baseUrl = session.baseUrl, isSupabaseMode = session.isSupabaseMode)
+        }
+    }
+
+    fun configureSupabase(url: String, anonKey: String) {
+        session.supabaseUrl = url
+        session.supabaseAnonKey = anonKey
+        session.forceLocalBackend = false
+        api = NetworkClient.createApi(session)
+        _state.update {
+            it.copy(
+                supabaseUrl = session.supabaseUrl,
+                supabaseAnonKey = session.supabaseAnonKey,
+                isSupabaseMode = session.isSupabaseMode,
+            )
+        }
     }
 
     fun login(identifier: String, password: String) {
@@ -94,7 +117,14 @@ class DriverViewModel(application: Application) : AndroidViewModel(application) 
                 )
                 api = resolvedApi
                 if (!res.isSuccessful || res.body() == null) {
-                    _state.update { it.copy(loading = false, baseUrl = session.baseUrl, error = NetworkClient.extractErrorMessage(res)) }
+                    _state.update {
+                        it.copy(
+                            loading = false,
+                            baseUrl = session.baseUrl,
+                            isSupabaseMode = session.isSupabaseMode,
+                            error = NetworkClient.extractErrorMessage(res),
+                        )
+                    }
                     return@launch
                 }
                 val body = res.body()!!
@@ -105,7 +135,15 @@ class DriverViewModel(application: Application) : AndroidViewModel(application) 
                     return@launch
                 }
                 session.saveSession(body.accessToken, body.user)
-                _state.update { it.copy(isLoggedIn = true, baseUrl = session.baseUrl, user = body.user, loading = false) }
+                _state.update {
+                    it.copy(
+                        isLoggedIn = true,
+                        baseUrl = session.baseUrl,
+                        isSupabaseMode = session.isSupabaseMode,
+                        user = body.user,
+                        loading = false,
+                    )
+                }
                 refreshDashboard()
             } catch (e: Exception) {
                 _state.update { it.copy(loading = false, error = "Connection failed: ${e.message}") }
@@ -117,7 +155,12 @@ class DriverViewModel(application: Application) : AndroidViewModel(application) 
         stopTrackingAndService()
         session.clear()
         dismissedGeofenceKeys.clear()
-        _state.value = DriverUiState(baseUrl = session.baseUrl)
+        _state.value = DriverUiState(
+            baseUrl = session.baseUrl,
+            supabaseUrl = session.supabaseUrl,
+            supabaseAnonKey = session.supabaseAnonKey,
+            isSupabaseMode = session.isSupabaseMode,
+        )
     }
 
     fun refreshDashboard() {
