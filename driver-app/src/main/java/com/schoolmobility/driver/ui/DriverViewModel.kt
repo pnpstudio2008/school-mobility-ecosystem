@@ -88,9 +88,13 @@ class DriverViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             _state.update { it.copy(loading = true, error = null) }
             try {
-                val res = api.login(LoginRequest(identifier.trim(), password))
+                val (resolvedApi, res) = NetworkClient.loginWithAutoEndpoint(
+                    session,
+                    LoginRequest(identifier.trim(), password),
+                )
+                api = resolvedApi
                 if (!res.isSuccessful || res.body() == null) {
-                    _state.update { it.copy(loading = false, error = NetworkClient.extractErrorMessage(res)) }
+                    _state.update { it.copy(loading = false, baseUrl = session.baseUrl, error = NetworkClient.extractErrorMessage(res)) }
                     return@launch
                 }
                 val body = res.body()!!
@@ -101,7 +105,7 @@ class DriverViewModel(application: Application) : AndroidViewModel(application) 
                     return@launch
                 }
                 session.saveSession(body.accessToken, body.user)
-                _state.update { it.copy(isLoggedIn = true, user = body.user, loading = false) }
+                _state.update { it.copy(isLoggedIn = true, baseUrl = session.baseUrl, user = body.user, loading = false) }
                 refreshDashboard()
             } catch (e: Exception) {
                 _state.update { it.copy(loading = false, error = "Connection failed: ${e.message}") }

@@ -270,7 +270,7 @@ export class TrackingService {
     };
   }
 
-  async getTripTracking(user: AuthenticatedUser, tripId: string) {
+  async getTripTracking(user: AuthenticatedUser, tripId: string, studentId?: string) {
     const tripRes = await this.db.query(
       `SELECT t.*, r.name AS route_name, r.starting_point, r.destination,
               r.start_lat, r.start_lng, r.dest_lat, r.dest_lng, r.waypoints,
@@ -299,8 +299,9 @@ export class TrackingService {
          JOIN student_guardians sg ON sg.student_id = ts.student_id
          JOIN guardians g ON g.id = sg.guardian_id
          LEFT JOIN route_stops rs ON rs.id = ts.stop_id
-         WHERE ts.trip_id = $1 AND g.user_id = $2`,
-        [tripId, user.userId],
+         WHERE ts.trip_id = $1 AND g.user_id = $2
+           AND ($3::uuid IS NULL OR ts.student_id = $3)`,
+        [tripId, user.userId, studentId ?? null],
       );
 
       if (childRes.rowCount === 0) {

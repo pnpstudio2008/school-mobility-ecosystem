@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -26,7 +26,8 @@ export class TrackingController {
   getTripTracking(
     @CurrentUser() user: AuthenticatedUser,
     @Param('tripId') tripId: string,
+    @Query('studentId') studentId?: string,
   ) {
-    return this.trackingService.getTripTracking(user, tripId);
+    return this.trackingService.getTripTracking(user, tripId, studentId);
   }
 }

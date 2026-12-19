@@ -1,5 +1,7 @@
 package com.schoolmobility.core.network
 
+import com.schoolmobility.core.model.LoginRequest
+import com.schoolmobility.core.model.LoginResponse
 import io.socket.client.IO
 import io.socket.client.Socket
 import okhttp3.OkHttpClient
@@ -16,7 +18,7 @@ object NetworkClient {
             level = HttpLoggingInterceptor.Level.BASIC
         }
         val client = OkHttpClient.Builder()
-            .connectTimeout(12, TimeUnit.SECONDS)
+            .connectTimeout(5, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .addInterceptor { chain ->
                 val reqBuilder = chain.request().newBuilder()
@@ -34,6 +36,29 @@ object NetworkClient {
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(ApiService::class.java)
+    }
+
+    suspend fun loginWithAutoEndpoint(
+        session: SessionManager,
+        request: LoginRequest,
+    ): Pair<ApiService, Response<LoginResponse>> {
+        val candidates = linkedSetOf(
+            session.baseUrl,
+            "http://127.0.0.1:3000/",
+            "http://10.0.2.2:3000/",
+        )
+        var lastException: Exception? = null
+        for (url in candidates) {
+            session.baseUrl = url
+            val candidateApi = createApi(session)
+            try {
+                val res = candidateApi.login(request)
+                return candidateApi to res
+            } catch (e: Exception) {
+                lastException = e
+            }
+        }
+        throw (lastException ?: IllegalStateException("Unable to reach backend server"))
     }
 
     fun createSocket(session: SessionManager): Socket? {

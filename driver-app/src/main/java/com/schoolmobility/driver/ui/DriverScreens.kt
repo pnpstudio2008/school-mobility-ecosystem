@@ -371,7 +371,7 @@ fun ActiveRouteScreen(
                 Card(colors = CardDefaults.cardColors(containerColor = ComposeColor(0xFFF0FDF4))) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Column {
+                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                                 Text(
                                     state.nextStop?.stopName?.let { "Next: $it (${state.nextStop.distanceMeters}m · ~${state.nextStop.etaMinutes} min)" }
                                         ?: "Destination ETA: ${state.etaToDestinationMin ?: 8} min",

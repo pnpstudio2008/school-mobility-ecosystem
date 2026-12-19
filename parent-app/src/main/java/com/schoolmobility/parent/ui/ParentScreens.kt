@@ -271,7 +271,10 @@ fun ChildrenDashboardTab(state: ParentUiState, onTrackClick: (ParentChildItem) -
         }
 
         items(state.children) { child ->
-            val activeTrip = child.afternoonTrip ?: child.morningTrip
+            val activeTrip = listOfNotNull(child.afternoonTrip, child.morningTrip)
+                .firstOrNull { it.parentTrackingActive || it.tripStatus == "IN_PROGRESS" }
+                ?: child.afternoonTrip
+                ?: child.morningTrip
             val currentStatus = activeTrip?.currentStatus ?: "SCHEDULED"
             val canLiveTrack = child.activeTrackingTripId != null
 

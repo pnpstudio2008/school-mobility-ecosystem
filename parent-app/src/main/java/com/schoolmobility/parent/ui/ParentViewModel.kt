@@ -63,9 +63,13 @@ class ParentViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             _state.update { it.copy(loading = true, error = null) }
             try {
-                val res = api.login(LoginRequest(identifier.trim(), password))
+                val (resolvedApi, res) = NetworkClient.loginWithAutoEndpoint(
+                    session,
+                    LoginRequest(identifier.trim(), password),
+                )
+                api = resolvedApi
                 if (!res.isSuccessful || res.body() == null) {
-                    _state.update { it.copy(loading = false, error = NetworkClient.extractErrorMessage(res)) }
+                    _state.update { it.copy(loading = false, baseUrl = session.baseUrl, error = NetworkClient.extractErrorMessage(res)) }
                     return@launch
                 }
                 val body = res.body()!!
@@ -76,7 +80,7 @@ class ParentViewModel(application: Application) : AndroidViewModel(application) 
                     return@launch
                 }
                 session.saveSession(body.accessToken, body.user)
-                _state.update { it.copy(isLoggedIn = true, loading = false) }
+                _state.update { it.copy(isLoggedIn = true, baseUrl = session.baseUrl, loading = false) }
                 connectSocket()
                 refreshAll()
             } catch (e: Exception) {
@@ -119,10 +123,12 @@ class ParentViewModel(application: Application) : AndroidViewModel(application) 
 
                     val selectedChild = data.children.find { it.id == selectedId }
                     val tripId = selectedChild?.activeTrackingTripId
+                        ?: listOfNotNull(selectedChild?.afternoonTrip, selectedChild?.morningTrip)
+                            .firstOrNull { it.tripStatus == "IN_PROGRESS" }?.tripId
                         ?: selectedChild?.afternoonTrip?.tripId
                         ?: selectedChild?.morningTrip?.tripId
-                    if (tripId != null) {
-                        loadTracking(tripId)
+                    if (tripId != null && selectedChild != null) {
+                        loadTracking(tripId, selectedChild.id)
                     } else {
                         _state.update { it.copy(tracking = null) }
                     }
@@ -138,19 +144,21 @@ class ParentViewModel(application: Application) : AndroidViewModel(application) 
     fun selectChild(child: ParentChildItem) {
         _state.update { it.copy(selectedChildId = child.id) }
         val tripId = child.activeTrackingTripId
+            ?: listOfNotNull(child.afternoonTrip, child.morningTrip)
+                .firstOrNull { it.tripStatus == "IN_PROGRESS" }?.tripId
             ?: child.afternoonTrip?.tripId
             ?: child.morningTrip?.tripId
         if (tripId != null) {
-            loadTracking(tripId)
+            loadTracking(tripId, child.id)
         } else {
             _state.update { it.copy(tracking = null) }
         }
     }
 
-    fun loadTracking(tripId: String) {
+    fun loadTracking(tripId: String, studentId: String? = null) {
         viewModelScope.launch {
             try {
-                val res = api.getTripTracking(tripId)
+                val res = api.getTripTracking(tripId, studentId)
                 if (res.isSuccessful && res.body() != null) {
                     _state.update { it.copy(tracking = res.body()) }
                 }

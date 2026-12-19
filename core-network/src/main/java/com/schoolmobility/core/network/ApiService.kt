@@ -56,7 +56,10 @@ interface ApiService {
     suspend fun getParentHistory(): Response<List<JourneyHistoryItem>>
 
     @GET("api/v1/tracking/{tripId}")
-    suspend fun getTripTracking(@Path("tripId") tripId: String): Response<TrackingStatusResponse>
+    suspend fun getTripTracking(
+        @Path("tripId") tripId: String,
+        @retrofit2.http.Query("studentId") studentId: String? = null,
+    ): Response<TrackingStatusResponse>
 
     @GET("api/v1/notifications")
     suspend fun getNotifications(): Response<List<NotificationItem>>

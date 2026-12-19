@@ -132,7 +132,7 @@ export class NotificationsService {
       `SELECT n.*, s.full_name AS student_name
        FROM notifications n
        LEFT JOIN students s ON s.id = n.student_id
-       WHERE n.recipient_user_id = $1 AND n.channel IN ('IN_APP', 'PUSH')
+       WHERE n.recipient_user_id = $1 AND n.channel = 'IN_APP'
        ORDER BY n.created_at DESC
        LIMIT 100`,
       [user.userId],
