@@ -43,12 +43,9 @@ export async function startLocalPostgres() {
   });
 
   console.log(`[DB] Starting local PostgreSQL 17 server in ${dataDir} on port ${port}...`);
-  await pgServer.initialise().catch((err) => {
-    // If already initialised, embedded-postgres throws if dataDir already has PG_VERSION
-    if (!fs.existsSync(path.join(dataDir, 'PG_VERSION'))) {
-      throw err;
-    }
-  });
+  if (!fs.existsSync(path.join(dataDir, 'PG_VERSION'))) {
+    await pgServer.initialise();
+  }
   await pgServer.start();
 
   // Ensure target database exists

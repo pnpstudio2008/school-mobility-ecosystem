@@ -26,6 +26,7 @@ node_modules/
 backend/node_modules/
 web/node_modules/
 backend/dist/
+backend/dist-test/
 web/dist/
 backend/.pgdata/
 coverage/

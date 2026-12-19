@@ -16,7 +16,14 @@ export async function runMigrations(pool?: Pool) {
     });
 
   try {
-    const schemaPath = path.join(__dirname, 'schema.sql');
+    const candidatePaths = [
+      path.join(__dirname, 'schema.sql'),
+      path.resolve(process.cwd(), 'src/database/schema.sql'),
+    ];
+    const schemaPath = candidatePaths.find((p) => fs.existsSync(p));
+    if (!schemaPath) {
+      throw new Error(`schema.sql not found in ${candidatePaths.join(', ')}`);
+    }
     const sql = fs.readFileSync(schemaPath, 'utf8');
     await dbPool.query(sql);
     console.log('[DB] Applied schema.sql (18 tables + spatial functions + immutable audit/event triggers)');
