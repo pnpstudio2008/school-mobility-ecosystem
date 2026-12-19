@@ -1,0 +1,32 @@
+services:
+  postgres:
+    image: postgis/postgis:17-3.5
+    container_name: sme-postgres-postgis
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-school_mobility}
+    ports:
+      - "5432:5432"
+    volumes:
+      - sme_pgdata:/var/lib/postgresql/data
+      - ./backend/src/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d school_mobility"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: sme-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - sme_redisdata:/data
+
+volumes:
+  sme_pgdata:
+  sme_redisdata:
