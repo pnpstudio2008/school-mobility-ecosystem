@@ -2,7 +2,15 @@
 
 > **Every route monitored. Every student accounted for. Every journey recorded.**
 
-A full-stack EdTech & Student Safety SaaS platform connecting **Parents/Guardians**, **School Vehicle Drivers**, **School Administrators**, **Transport Vendors**, and **Platform Super Administrators** around one centralized NestJS backend and PostgreSQL database.
+A full-stack EdTech & Student Safety SaaS platform connecting **Parents/Guardians**, **School Vehicle Drivers**, **School Administrators**, **Transport Vendors**, and **Platform Super Administrators** around a shared PostgreSQL database (hosted on **Supabase Cloud** for standalone Android APKs and connected to the NestJS web dashboard backend).
+
+---
+
+## Download Android APKs (v1.1.0 · Supabase Cloud)
+
+- **[Latest Release (`v1.1.0`)](https://github.com/pnpstudio2008/school-mobility-ecosystem/releases/tag/v1.1.0)** — standalone Driver & Parent APKs connected directly to Supabase Cloud (`ap-south-1`, Mumbai) over HTTPS. No PC server or USB cable required.
+  - `SchoolMobility-Driver-v1.1.0.apk`
+  - `SchoolMobility-Parent-v1.1.0.apk`
 
 ---
 
