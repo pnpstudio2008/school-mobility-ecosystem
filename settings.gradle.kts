@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "My Application"
-include(":app")
+rootProject.name = "School Mobility Ecosystem"
+include(":core-network", ":driver-app", ":parent-app")
