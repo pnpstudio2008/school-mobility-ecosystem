@@ -86,4 +86,8 @@ interface ApiService {
         @Path("id") id: String,
         @Body request: ResolveEmergencyRequest,
     ): Response<EmergencyLogItem>
+
+    // Platform Super Admin Endpoint
+    @GET("api/v1/super-admin/overview")
+    suspend fun getSuperAdminOverview(): Response<SuperAdminOverviewResponse>
 }

@@ -6,10 +6,10 @@ A full-stack EdTech & Student Safety SaaS platform connecting **Parents/Guardian
 
 ---
 
-## Download Android APK (v1.4.0 · All 4 Roles · Single Unified App · Supabase Cloud)
+## Download Android APK (v1.5.0 · Unified Login Panel · All 5 Roles · Supabase Cloud)
 
-- **[Latest Release (`v1.4.0`)](https://github.com/pnpstudio2008/school-mobility-ecosystem/releases/tag/v1.4.0)** — **one single APK** with all **4 user roles** (**Parent / Guardian**, **Driver**, **Transport Vendor**, **School Admin** with full Vendor → Drivers & Vans drill-down), connected directly to Supabase Cloud (`ap-south-1`, Mumbai) over HTTPS.
-  - `SchoolMobility-v1.4.0.apk`
+- **[Latest Release (`v1.5.0`)](https://github.com/pnpstudio2008/school-mobility-ecosystem/releases/tag/v1.5.0)** — **one single APK** with a **unified login panel for every user role** (**Parent**, **Driver**, **Vendor**, **School Admin**, **Super Admin**) and 1-tap quick login for all 9 demo accounts, connected live to Supabase Cloud (`ap-south-1`, Mumbai).
+  - `SchoolMobility-v1.5.0.apk`
 
 ---
 

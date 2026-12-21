@@ -66,6 +66,9 @@ interface SupabaseRpcService {
 
     @POST("rest/v1/rpc/rpc_resolve_emergency")
     suspend fun resolveEmergency(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<EmergencyLogItem>
+
+    @POST("rest/v1/rpc/rpc_super_admin_overview")
+    suspend fun getSuperAdminOverview(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<SuperAdminOverviewResponse>
 }
 
 class SupabaseApiAdapter(
@@ -297,5 +300,9 @@ class SupabaseApiAdapter(
                 "p_notes" to request.notes,
             ),
         )
+    }
+
+    override suspend fun getSuperAdminOverview(): Response<SuperAdminOverviewResponse> {
+        return rpc.getSuperAdminOverview(mapOf("p_token" to requireToken()))
     }
 }

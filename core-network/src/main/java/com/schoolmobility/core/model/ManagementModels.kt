@@ -204,3 +204,58 @@ data class SchoolOverviewResponse(
     val students: List<SchoolStudentStatusItem>,
     val emergencies: List<ManagedEmergencyItem>,
 )
+
+// Platform Super Admin Models
+data class SuperAdminKpis(
+    val totalSchools: Int = 0,
+    val totalVendors: Int = 0,
+    val totalVehicles: Int = 0,
+    val totalDrivers: Int = 0,
+    val totalStudents: Int = 0,
+    val totalUsers: Int = 0,
+    val activeTrips: Int = 0,
+    val openEmergencies: Int = 0,
+)
+
+data class SuperAdminSchoolItem(
+    val id: String,
+    val name: String,
+    val code: String,
+    val city: String,
+    val state: String,
+    @SerializedName("contact_email") val contactEmail: String,
+    @SerializedName("contact_phone") val contactPhone: String,
+    @SerializedName("subscription_tier") val subscriptionTier: String,
+    @SerializedName("vendor_count") val vendorCount: Int = 0,
+    @SerializedName("vehicle_count") val vehicleCount: Int = 0,
+    @SerializedName("driver_count") val driverCount: Int = 0,
+    @SerializedName("student_count") val studentCount: Int = 0,
+)
+
+data class SuperAdminVendorItem(
+    val id: String,
+    val name: String,
+    val code: String,
+    @SerializedName("contact_name") val contactName: String,
+    @SerializedName("contact_phone") val contactPhone: String,
+    @SerializedName("school_name") val schoolName: String,
+    @SerializedName("vehicle_count") val vehicleCount: Int = 0,
+    @SerializedName("driver_count") val driverCount: Int = 0,
+    @SerializedName("student_count") val studentCount: Int = 0,
+)
+
+data class SuperAdminAuditItem(
+    val id: String,
+    val action: String,
+    @SerializedName("actor_role") val actorRole: String?,
+    @SerializedName("actor_name") val actorName: String?,
+    @SerializedName("entity_type") val entityType: String?,
+    @SerializedName("created_at") val createdAt: String,
+)
+
+data class SuperAdminOverviewResponse(
+    val kpis: SuperAdminKpis,
+    val schools: List<SuperAdminSchoolItem>,
+    val vendors: List<SuperAdminVendorItem>,
+    val recentAuditLogs: List<SuperAdminAuditItem>,
+)
