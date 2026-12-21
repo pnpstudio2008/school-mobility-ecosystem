@@ -1,6 +1,7 @@
 package com.schoolmobility.app.school
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -245,12 +246,18 @@ private fun SchoolMainShell(state: SchoolUiState, vm: SchoolViewModel) {
                 NavigationBarItem(
                     selected = tab == 1,
                     onClick = { tab = 1 },
-                    icon = { Icon(Icons.Filled.School, contentDescription = "Students") },
-                    label = { Text("Students") },
+                    icon = { Icon(Icons.Filled.LocalShipping, contentDescription = "Vendors") },
+                    label = { Text("Vendors") },
                 )
                 NavigationBarItem(
                     selected = tab == 2,
                     onClick = { tab = 2 },
+                    icon = { Icon(Icons.Filled.School, contentDescription = "Students") },
+                    label = { Text("Students") },
+                )
+                NavigationBarItem(
+                    selected = tab == 3,
+                    onClick = { tab = 3 },
                     icon = {
                         BadgedBox(
                             badge = {
@@ -297,9 +304,10 @@ private fun SchoolMainShell(state: SchoolUiState, vm: SchoolViewModel) {
                 val overview = state.overview
                 if (overview != null) {
                     when (tab) {
-                        0 -> SchoolOverviewTab(overview)
-                        1 -> SchoolStudentsTab(overview.students)
-                        2 -> SchoolAlertsTab(overview.emergencies, onResolve = { vm.resolveEmergency(it) })
+                        0 -> SchoolOverviewTab(overview, onOpenVendors = { tab = 1 })
+                        1 -> SchoolVendorsTab(overview.vendors)
+                        2 -> SchoolStudentsTab(overview.students)
+                        3 -> SchoolAlertsTab(overview.emergencies, onResolve = { vm.resolveEmergency(it) })
                     }
                 }
             }
@@ -308,7 +316,10 @@ private fun SchoolMainShell(state: SchoolUiState, vm: SchoolViewModel) {
 }
 
 @Composable
-private fun SchoolOverviewTab(overview: SchoolOverviewResponse) {
+private fun SchoolOverviewTab(
+    overview: SchoolOverviewResponse,
+    onOpenVendors: () -> Unit,
+) {
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -316,35 +327,42 @@ private fun SchoolOverviewTab(overview: SchoolOverviewResponse) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 SchoolKpiCard("Students", "${overview.kpis.totalStudents}", SchoolAccent, Modifier.weight(1f))
-                SchoolKpiCard("Active Trips", "${overview.kpis.activeTrips}", Color(0xFF0369A1), Modifier.weight(1f))
-                SchoolKpiCard("Onboard", "${overview.kpis.studentsOnboardNow}", Color(0xFF15803D), Modifier.weight(1f))
+                SchoolKpiCard("Vendors", "${overview.kpis.totalVendors}", Color(0xFFB45309), Modifier.weight(1f))
+                SchoolKpiCard("Drivers", "${overview.kpis.totalDrivers}", Color(0xFF0F766E), Modifier.weight(1f))
             }
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                SchoolKpiCard("Dropped Safe", "${overview.kpis.studentsDroppedSafeToday}", Color(0xFF0F766E), Modifier.weight(1f))
-                SchoolKpiCard("Vehicles", "${overview.kpis.totalVehicles}", Color(0xFFB45309), Modifier.weight(1f))
-                SchoolKpiCard("Drivers", "${overview.kpis.totalDrivers}", Color(0xFF334155), Modifier.weight(1f))
+                SchoolKpiCard("Active Trips", "${overview.kpis.activeTrips}", Color(0xFF0369A1), Modifier.weight(1f))
+                SchoolKpiCard("Onboard", "${overview.kpis.studentsOnboardNow}", Color(0xFF15803D), Modifier.weight(1f))
+                SchoolKpiCard("Dropped Safe", "${overview.kpis.studentsDroppedSafeToday}", Color(0xFF334155), Modifier.weight(1f))
             }
         }
 
         item {
-            Text("Transport Vendors (${overview.vendors.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Transport Vendors (${overview.vendors.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                TextButton(onClick = onOpenVendors) { Text("View Drivers →", style = MaterialTheme.typography.labelSmall) }
+            }
         }
         items(overview.vendors, key = { it.id }) { vendor ->
             Surface(
                 shape = RoundedCornerShape(14.dp),
                 color = Color.White,
                 border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().clickable { onOpenVendors() },
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(vendor.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     Text("${vendor.contactName} · ${vendor.contactPhone}", style = MaterialTheme.typography.labelSmall, color = Color(0xFF64748B))
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Drivers: ${vendor.driverCount}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Color(0xFF0F766E))
                         Text("Vehicles: ${vendor.vehicleCount}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                        Text("Drivers: ${vendor.driverCount}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                         Text("Students: ${vendor.studentCount}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                     }
                 }
@@ -396,6 +414,190 @@ private fun SchoolOverviewTab(overview: SchoolOverviewResponse) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SchoolVendorsTab(vendors: List<SchoolVendorSummary>) {
+    var expandedVendorId by remember(vendors) { mutableStateOf(vendors.firstOrNull()?.id) }
+
+    if (vendors.isEmpty()) {
+        Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+            Text("No transport vendors registered under this school.", color = Color(0xFF64748B))
+        }
+        return
+    }
+
+    LazyColumn(
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Text(
+                "Vendors Under Your School (${vendors.size})",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF0F172A),
+            )
+            Text(
+                "Tap any vendor to see all drivers, vans & student loads under them.",
+                style = MaterialTheme.typography.bodySmall,
+                color = Color(0xFF64748B),
+            )
+        }
+
+        items(vendors, key = { it.id }) { vendor ->
+            val expanded = expandedVendorId == vendor.id
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = Color.White,
+                border = BorderStroke(1.dp, if (expanded) SchoolAccent else Color(0xFFE2E8F0)),
+                shadowElevation = 1.dp,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { expandedVendorId = if (expanded) null else vendor.id },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(vendor.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            Text(
+                                "${vendor.contactName} · ${vendor.contactPhone}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFF64748B),
+                            )
+                        }
+                        Icon(
+                            imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                            contentDescription = if (expanded) "Collapse vendor" else "Expand vendor",
+                            tint = SchoolAccent,
+                        )
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        VendorCountChip("${vendor.driverCount} Drivers", Color(0xFF0F766E), Color(0xFFCCFBF1))
+                        VendorCountChip("${vendor.vehicleCount} Vans/Buses", Color(0xFFB45309), Color(0xFFFEF3C7))
+                        VendorCountChip("${vendor.studentCount} Students", SchoolAccent, SchoolAccentSoft)
+                    }
+
+                    if (expanded) {
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = Color(0xFFE2E8F0))
+
+                        Text(
+                            "Drivers Under ${vendor.name} (${vendor.drivers.size})",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0F172A),
+                        )
+                        Spacer(Modifier.height(8.dp))
+
+                        if (vendor.drivers.isEmpty()) {
+                            Text("No drivers added yet.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF64748B))
+                        } else {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                vendor.drivers.forEach { d ->
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = Color(0xFFF8FAFC),
+                                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) {
+                                        Column(modifier = Modifier.padding(12.dp)) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Text(
+                                                    d.fullName,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    fontWeight = FontWeight.Bold,
+                                                    modifier = Modifier.weight(1f),
+                                                )
+                                                Surface(
+                                                    color = if (d.activeRouteName != null) Color(0xFFDCFCE7) else Color(0xFFE2E8F0),
+                                                    shape = RoundedCornerShape(999.dp),
+                                                ) {
+                                                    Text(
+                                                        if (d.activeRouteName != null) "ON TRIP" else d.employmentStatus,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = if (d.activeRouteName != null) Color(0xFF166534) else Color(0xFF475569),
+                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                                    )
+                                                }
+                                            }
+                                            Text(
+                                                "${d.mobileNumber} · License ${d.licenseNumber}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = Color(0xFF64748B),
+                                            )
+                                            Spacer(Modifier.height(4.dp))
+                                            Text(
+                                                "Vehicle: ${d.vehicleReg ?: "Unassigned"}" +
+                                                    if (d.seatingCapacity != null) " (${d.vehicleCategory?.replace('_', ' ') ?: ""} · ${d.seatingCapacity} seats)" else "",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = Color(0xFF334155),
+                                            )
+                                            Text(
+                                                "Carrying Now: ${d.carryingNowCount}  ·  Assigned Students: ${d.assignedStudentCount}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = if (d.carryingNowCount > 0) Color(0xFF15803D) else Color(0xFF475569),
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if (vendor.vehicles.isNotEmpty()) {
+                            Spacer(Modifier.height(14.dp))
+                            Text(
+                                "Fleet Vehicles (${vendor.vehicles.size})",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF0F172A),
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                vendor.vehicles.forEach { v ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            "${v.registrationNumber} · ${v.category.replace('_', ' ')}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = FontWeight.Medium,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Text(
+                                            "${v.totalAssignedStudents}/${v.seatingCapacity} assigned · ${v.onboardNowCount} onboard",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color(0xFF475569),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VendorCountChip(text: String, textColor: Color, bgColor: Color) {
+    Surface(color = bgColor, shape = RoundedCornerShape(8.dp)) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Bold,
+            color = textColor,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+        )
     }
 }
 

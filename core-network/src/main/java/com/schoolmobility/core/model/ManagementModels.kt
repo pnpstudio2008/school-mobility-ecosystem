@@ -174,6 +174,8 @@ data class SchoolVendorSummary(
     @SerializedName("driver_count") val driverCount: Int = 0,
     @SerializedName("student_count") val studentCount: Int = 0,
     @SerializedName("active_trip_count") val activeTripCount: Int = 0,
+    val drivers: List<VendorDriverItem> = emptyList(),
+    val vehicles: List<VendorVehicleItem> = emptyList(),
 )
 
 data class SchoolStudentStatusItem(

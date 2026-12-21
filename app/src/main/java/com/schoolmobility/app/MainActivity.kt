@@ -252,7 +252,7 @@ private fun RoleSelectionScreen(
 
                 RoleChoiceCard(
                     title = "School Admin",
-                    subtitle = "Monitor all vendors, live trips, student transport status & safety alerts.",
+                    subtitle = "See vendors under your school, drivers per vendor, vans & live students.",
                     accentColor = Color(0xFF4338CA),
                     containerColor = Color(0xFFE0E7FF),
                     icon = Icons.Filled.AdminPanelSettings,
@@ -262,7 +262,7 @@ private fun RoleSelectionScreen(
                 Spacer(Modifier.height(18.dp))
 
                 Text(
-                    text = "Single App · v1.3 · All 4 roles included. Switch anytime from Sign-In.",
+                    text = "Single App · v1.4 · All 4 roles included. Switch anytime from Sign-In.",
                     style = MaterialTheme.typography.labelSmall,
                     color = Color(0xFF94A3B8),
                 )
