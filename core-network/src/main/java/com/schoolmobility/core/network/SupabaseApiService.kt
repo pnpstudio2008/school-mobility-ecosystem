@@ -51,6 +51,21 @@ interface SupabaseRpcService {
 
     @POST("rest/v1/rpc/rpc_mark_notification_read")
     suspend fun markNotificationRead(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<NotificationItem>
+
+    @POST("rest/v1/rpc/rpc_vendor_overview")
+    suspend fun getVendorOverview(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<VendorOverviewResponse>
+
+    @POST("rest/v1/rpc/rpc_vendor_add_driver")
+    suspend fun addVendorDriver(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<VendorOverviewResponse>
+
+    @POST("rest/v1/rpc/rpc_vendor_assign_driver_vehicle")
+    suspend fun assignVendorDriverVehicle(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<VendorOverviewResponse>
+
+    @POST("rest/v1/rpc/rpc_school_overview")
+    suspend fun getSchoolOverview(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<SchoolOverviewResponse>
+
+    @POST("rest/v1/rpc/rpc_resolve_emergency")
+    suspend fun resolveEmergency(@Body body: Map<String, @JvmSuppressWildcards Any?>): Response<EmergencyLogItem>
 }
 
 class SupabaseApiAdapter(
@@ -235,6 +250,51 @@ class SupabaseApiAdapter(
             mapOf(
                 "p_token" to requireToken(),
                 "p_notification_id" to id,
+            ),
+        )
+    }
+
+    override suspend fun getVendorOverview(): Response<VendorOverviewResponse> {
+        return rpc.getVendorOverview(mapOf("p_token" to requireToken()))
+    }
+
+    override suspend fun addVendorDriver(request: AddVendorDriverRequest): Response<VendorOverviewResponse> {
+        return rpc.addVendorDriver(
+            mapOf(
+                "p_token" to requireToken(),
+                "p_full_name" to request.fullName,
+                "p_email" to request.email,
+                "p_phone" to request.phone,
+                "p_password" to request.password,
+                "p_license_number" to request.licenseNumber,
+                "p_assigned_vehicle_id" to request.assignedVehicleId,
+            ),
+        )
+    }
+
+    override suspend fun assignVendorDriverVehicle(request: AssignDriverVehicleRequest): Response<VendorOverviewResponse> {
+        return rpc.assignVendorDriverVehicle(
+            mapOf(
+                "p_token" to requireToken(),
+                "p_driver_id" to request.driverId,
+                "p_vehicle_id" to request.vehicleId,
+            ),
+        )
+    }
+
+    override suspend fun getSchoolOverview(): Response<SchoolOverviewResponse> {
+        return rpc.getSchoolOverview(mapOf("p_token" to requireToken()))
+    }
+
+    override suspend fun resolveEmergency(
+        id: String,
+        request: ResolveEmergencyRequest,
+    ): Response<EmergencyLogItem> {
+        return rpc.resolveEmergency(
+            mapOf(
+                "p_token" to requireToken(),
+                "p_emergency_id" to id,
+                "p_notes" to request.notes,
             ),
         )
     }

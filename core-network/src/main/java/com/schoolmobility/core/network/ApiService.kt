@@ -66,4 +66,24 @@ interface ApiService {
 
     @POST("api/v1/notifications/{id}/read")
     suspend fun markNotificationRead(@Path("id") id: String): Response<NotificationItem>
+
+    // Vendor Endpoints
+    @GET("api/v1/vendor/overview")
+    suspend fun getVendorOverview(): Response<VendorOverviewResponse>
+
+    @POST("api/v1/vendor/drivers")
+    suspend fun addVendorDriver(@Body request: AddVendorDriverRequest): Response<VendorOverviewResponse>
+
+    @POST("api/v1/vendor/drivers/assign-vehicle")
+    suspend fun assignVendorDriverVehicle(@Body request: AssignDriverVehicleRequest): Response<VendorOverviewResponse>
+
+    // School Admin Endpoints
+    @GET("api/v1/school/overview")
+    suspend fun getSchoolOverview(): Response<SchoolOverviewResponse>
+
+    @POST("api/v1/emergencies/{id}/resolve")
+    suspend fun resolveEmergency(
+        @Path("id") id: String,
+        @Body request: ResolveEmergencyRequest,
+    ): Response<EmergencyLogItem>
 }

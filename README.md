@@ -6,10 +6,10 @@ A full-stack EdTech & Student Safety SaaS platform connecting **Parents/Guardian
 
 ---
 
-## Download Android APK (v1.2.0 · Single Unified App · Supabase Cloud)
+## Download Android APK (v1.3.0 · All 4 Roles · Single Unified App · Supabase Cloud)
 
-- **[Latest Release (`v1.2.0`)](https://github.com/pnpstudio2008/school-mobility-ecosystem/releases/tag/v1.2.0)** — **one single APK** for both **Parents / Guardians** and **Drivers**, connected directly to Supabase Cloud (`ap-south-1`, Mumbai) over HTTPS. Select your user type on launch.
-  - `SchoolMobility-v1.2.0.apk`
+- **[Latest Release (`v1.3.0`)](https://github.com/pnpstudio2008/school-mobility-ecosystem/releases/tag/v1.3.0)** — **one single APK** with all **4 user roles** (**Parent / Guardian**, **Driver**, **Transport Vendor**, **School Admin**), connected directly to Supabase Cloud (`ap-south-1`, Mumbai) over HTTPS.
+  - `SchoolMobility-v1.3.0.apk`
 
 ---
 
@@ -20,7 +20,7 @@ School Mobility Ecosystem/
 ├── backend/              # NestJS REST API (/api/v1/*), Socket.IO gateway, PostgreSQL 17 18-entity schema & seed
 ├── web/                  # React + TypeScript + Tailwind + OpenStreetMap Leaflet Dashboards
 │                         # (School Administration Dashboard, Transport Vendor Dashboard, Super Admin Console)
-├── app/                  # Single unified Android APK (Role Selection -> Parent / Driver, v1.2)
+├── app/                  # Single unified Android APK (4-Role Selector -> Parent, Driver, Vendor, School Admin, v1.3)
 ├── core-network/         # Shared Android Kotlin library (Retrofit, Supabase RPC adapter, JWT, Socket.IO, Offline Queue, GeofenceEngine)
 ├── driver-app/           # Reusable Android Driver UI/ViewModel/Foreground GPS library module
 ├── parent-app/           # Reusable Android Parent UI/ViewModel/Privacy-Gated Tracking library module
