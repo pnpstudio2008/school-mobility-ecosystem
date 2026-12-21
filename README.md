@@ -6,11 +6,10 @@ A full-stack EdTech & Student Safety SaaS platform connecting **Parents/Guardian
 
 ---
 
-## Download Android APKs (v1.1.0 · Supabase Cloud)
+## Download Android APK (v1.2.0 · Single Unified App · Supabase Cloud)
 
-- **[Latest Release (`v1.1.0`)](https://github.com/pnpstudio2008/school-mobility-ecosystem/releases/tag/v1.1.0)** — standalone Driver & Parent APKs connected directly to Supabase Cloud (`ap-south-1`, Mumbai) over HTTPS. No PC server or USB cable required.
-  - `SchoolMobility-Driver-v1.1.0.apk`
-  - `SchoolMobility-Parent-v1.1.0.apk`
+- **[Latest Release (`v1.2.0`)](https://github.com/pnpstudio2008/school-mobility-ecosystem/releases/tag/v1.2.0)** — **one single APK** for both **Parents / Guardians** and **Drivers**, connected directly to Supabase Cloud (`ap-south-1`, Mumbai) over HTTPS. Select your user type on launch.
+  - `SchoolMobility-v1.2.0.apk`
 
 ---
 
@@ -21,9 +20,10 @@ School Mobility Ecosystem/
 ├── backend/              # NestJS REST API (/api/v1/*), Socket.IO gateway, PostgreSQL 17 18-entity schema & seed
 ├── web/                  # React + TypeScript + Tailwind + OpenStreetMap Leaflet Dashboards
 │                         # (School Administration Dashboard, Transport Vendor Dashboard, Super Admin Console)
-├── core-network/         # Shared Android Kotlin library (Retrofit, JWT, Socket.IO, Offline Queue, GeofenceEngine)
-├── driver-app/           # Native Android Driver App (Jetpack Compose M3 + OSMDroid + Foreground GPS)
-├── parent-app/           # Native Android Parent App (Jetpack Compose M3 + OSMDroid + Privacy-Gated Tracking)
+├── app/                  # Single unified Android APK (Role Selection -> Parent / Driver, v1.2)
+├── core-network/         # Shared Android Kotlin library (Retrofit, Supabase RPC adapter, JWT, Socket.IO, Offline Queue, GeofenceEngine)
+├── driver-app/           # Reusable Android Driver UI/ViewModel/Foreground GPS library module
+├── parent-app/           # Reusable Android Parent UI/ViewModel/Privacy-Gated Tracking library module
 ├── docker-compose.yml    # PostGIS 17-3.5 + Redis 7 production container stack
 └── README.md
 ```
@@ -72,12 +72,12 @@ npm run dev
 
 ### 3. Build & Run Android Apps in Android Studio
 1. Open the root folder in Android Studio.
-2. Select run configuration **`driver-app`** or **`parent-app`** and click **Run**.
-3. If running on an emulator behind a strict host firewall, run:
+2. Select run configuration **`app`** and click **Run** (choose **Parent / Guardian** or **Driver** inside the app).
+3. To run against a local backend instead of Supabase Cloud on an emulator behind a strict host firewall:
    ```powershell
    adb reverse tcp:3000 tcp:3000
    ```
-   (Both Android apps automatically detect `10.0.2.2:3000` and `127.0.0.1:3000`.)
+   (Local mode automatically checks `10.0.2.2:3000` and `127.0.0.1:3000`.)
 
 ---
 
@@ -106,6 +106,6 @@ cd backend; npm run build; npm test
 # Web TypeScript check + production build
 cd web; npm run build
 
-# Android unit tests + Debug APK builds
-.\gradlew.bat :core-network:testDebugUnitTest :driver-app:assembleDebug :parent-app:assembleDebug
+# Android unit tests + single unified Debug APK build
+.\gradlew.bat :core-network:testDebugUnitTest :app:assembleDebug
 ```

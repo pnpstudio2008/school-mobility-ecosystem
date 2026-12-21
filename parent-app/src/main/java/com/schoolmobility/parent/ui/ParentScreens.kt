@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,7 +31,10 @@ import org.osmdroid.views.overlay.Marker
 import org.osmdroid.views.overlay.Polyline
 
 @Composable
-fun ParentAppRoot(vm: ParentViewModel) {
+fun ParentAppRoot(
+    vm: ParentViewModel,
+    onSwitchRole: (() -> Unit)? = null,
+) {
     val state by vm.state.collectAsState()
 
     MaterialTheme(
@@ -42,7 +46,7 @@ fun ParentAppRoot(vm: ParentViewModel) {
     ) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             if (!state.isLoggedIn) {
-                ParentLoginScreen(state = state, vm = vm)
+                ParentLoginScreen(state = state, vm = vm, onSwitchRole = onSwitchRole)
             } else {
                 ParentMainShell(state = state, vm = vm)
             }
@@ -51,7 +55,11 @@ fun ParentAppRoot(vm: ParentViewModel) {
 }
 
 @Composable
-fun ParentLoginScreen(state: ParentUiState, vm: ParentViewModel) {
+fun ParentLoginScreen(
+    state: ParentUiState,
+    vm: ParentViewModel,
+    onSwitchRole: (() -> Unit)? = null,
+) {
     var identifier by remember { mutableStateOf("parent1@schoolmobility.in") }
     var password by remember { mutableStateOf("Password@123") }
     var serverUrl by remember { mutableStateOf(state.baseUrl) }
@@ -65,6 +73,22 @@ fun ParentLoginScreen(state: ParentUiState, vm: ParentViewModel) {
             .padding(24.dp),
         verticalArrangement = Arrangement.Center,
     ) {
+        if (onSwitchRole != null) {
+            TextButton(
+                onClick = onSwitchRole,
+                contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Change user type",
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text("Change User Type")
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+
         Surface(
             color = ComposeColor(0xFF0369A1),
             shape = RoundedCornerShape(16.dp),

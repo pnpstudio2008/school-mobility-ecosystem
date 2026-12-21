@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -33,7 +34,10 @@ import org.osmdroid.views.overlay.Polygon
 import org.osmdroid.views.overlay.Polyline
 
 @Composable
-fun DriverAppRoot(vm: DriverViewModel) {
+fun DriverAppRoot(
+    vm: DriverViewModel,
+    onSwitchRole: (() -> Unit)? = null,
+) {
     val state by vm.state.collectAsState()
 
     MaterialTheme(
@@ -45,7 +49,7 @@ fun DriverAppRoot(vm: DriverViewModel) {
     ) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             if (!state.isLoggedIn) {
-                DriverLoginScreen(state = state, vm = vm)
+                DriverLoginScreen(state = state, vm = vm, onSwitchRole = onSwitchRole)
             } else if (state.activeTripData != null) {
                 ActiveRouteScreen(state = state, tripData = state.activeTripData!!, vm = vm)
             } else {
@@ -56,7 +60,11 @@ fun DriverAppRoot(vm: DriverViewModel) {
 }
 
 @Composable
-fun DriverLoginScreen(state: DriverUiState, vm: DriverViewModel) {
+fun DriverLoginScreen(
+    state: DriverUiState,
+    vm: DriverViewModel,
+    onSwitchRole: (() -> Unit)? = null,
+) {
     var identifier by remember { mutableStateOf("driver1@safewheels.in") }
     var password by remember { mutableStateOf("Password@123") }
     var serverUrl by remember { mutableStateOf(state.baseUrl) }
@@ -70,6 +78,22 @@ fun DriverLoginScreen(state: DriverUiState, vm: DriverViewModel) {
             .padding(24.dp),
         verticalArrangement = Arrangement.Center,
     ) {
+        if (onSwitchRole != null) {
+            TextButton(
+                onClick = onSwitchRole,
+                contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Change user type",
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text("Change User Type")
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+
         Surface(
             color = ComposeColor(0xFF0F766E),
             shape = RoundedCornerShape(16.dp),

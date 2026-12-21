@@ -23,4 +23,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "School Mobility Ecosystem"
-include(":core-network", ":driver-app", ":parent-app")
+include(":app", ":core-network", ":driver-app", ":parent-app")

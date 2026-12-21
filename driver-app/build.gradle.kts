@@ -1,5 +1,5 @@
 plugins {
-    alias(libs.plugins.android.application)
+    alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)
 }
 
@@ -10,18 +10,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.schoolmobility.driver"
         minSdk = 24
-        targetSdk = 37
-        versionCode = 2
-        versionName = "1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    }
-
-    buildTypes {
-        release {
-            isMinifyEnabled = false
-        }
     }
 
     compileOptions {
@@ -35,7 +25,7 @@ android {
 }
 
 dependencies {
-    implementation(project(":core-network"))
+    api(project(":core-network"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
